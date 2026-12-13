@@ -54,7 +54,14 @@ interface AppContextValue {
   openProject: (projectId: string) => void
   closeProject: () => void
   setSelection: (sel: ActiveWorkspaceSelection | null) => void
-  createProject: (input: { title: string; synopsis: string; type: ProjectType; color?: string }) => Project
+  createProject: (input: {
+    title: string
+    synopsis: string
+    type: ProjectType
+    color?: string
+    initialBlocks?: import('../types').ScreenplayBlock[]
+    author?: string
+  }) => Project
   updateProject: (projectId: string, updater: (prev: Project) => Project) => void
   deleteProject: (projectId: string) => void
   toggleFavorite: (projectId: string) => void
@@ -293,7 +300,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   )
 
   const createProject = useCallback(
-    (input: { title: string; synopsis: string; type: ProjectType; color?: string }): Project => {
+    (input: {
+      title: string
+      synopsis: string
+      type: ProjectType
+      color?: string
+      initialBlocks?: import('../types').ScreenplayBlock[]
+      author?: string
+    }): Project => {
       const now = new Date().toISOString()
       const projectId = createId('proj')
 
@@ -312,12 +326,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           screenplay: {
             id: scriptId,
             title: input.title.trim() || 'Sem Título',
-            author: user?.name || 'Roteirista',
+            author: input.author || user?.name || 'Roteirista',
             updatedAt: now,
-            blocks: [
-              { id: createId('blk'), type: 'scene_heading', text: '' },
-              { id: createId('blk'), type: 'action', text: '' },
-            ],
+            blocks:
+              input.initialBlocks && input.initialBlocks.length > 0
+                ? input.initialBlocks
+                : [
+                    { id: createId('blk'), type: 'scene_heading', text: '' },
+                    { id: createId('blk'), type: 'action', text: '' },
+                  ],
           },
           documents: [],
           whiteboards: [],

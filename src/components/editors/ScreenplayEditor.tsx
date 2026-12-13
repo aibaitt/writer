@@ -12,11 +12,13 @@ import {
   Trash2,
   Underline,
   Undo2,
+  Upload,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { createId } from '../../services/storage'
 import type { ScreenplayBlock, ScreenplayDocument, ScreenplayElementType } from '../../types'
 import { exportScreenplayToFountain, exportScreenplayToPDF } from '../../utils/screenplayExport'
+import { importScreenplayFile } from '../../utils/screenplayImport'
 
 interface ScreenplayEditorProps {
   document: ScreenplayDocument
@@ -83,9 +85,11 @@ export function ScreenplayEditor({
   const [history, setHistory] = useState<ScreenplayBlock[][]>([scriptDoc.blocks])
   const [historyIdx, setHistoryIdx] = useState<number>(0)
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [autocompleteIndex, setAutocompleteIndex] = useState(0)
 
   const inputRefs = useRef<Record<string, HTMLTextAreaElement | null>>({})
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   // Reset history when switching to another screenplay document
   useEffect(() => {
@@ -372,6 +376,39 @@ export function ScreenplayEditor({
     Object.values(inputRefs.current).forEach(autoResize)
   }, [scriptDoc.blocks])
 
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    const hasExistingContent = scriptDoc.blocks.some((b) => b.text.trim().length > 0)
+    if (
+      hasExistingContent &&
+      !window.confirm(
+        `Importar "${file.name}" substituirá o conteúdo atual deste roteiro (você poderá desfazer com Ctrl+Z). Continuar?`,
+      )
+    ) {
+      return
+    }
+
+    setImporting(true)
+    try {
+      const parsed = await importScreenplayFile(file)
+      commitBlocks(parsed.blocks, true)
+      if (parsed.blocks[0]) {
+        setSelectedId(parsed.blocks[0].id)
+      }
+    } catch (err) {
+      window.alert(
+        err instanceof Error
+          ? `Não foi possível importar o arquivo: ${err.message}`
+          : 'Não foi possível importar o arquivo.',
+      )
+    } finally {
+      setImporting(false)
+    }
+  }
+
   return (
     <div className="flex flex-col h-full">
       {/* Screenplay Top Toolbar */}
@@ -513,6 +550,29 @@ export function ScreenplayEditor({
           >
             {focusMode ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             {focusMode ? 'Sair do Foco' : 'Modo Foco'}
+          </button>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.fountain,.txt"
+            onChange={(e) => void handleImportFile(e)}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={importing}
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium cursor-pointer disabled:opacity-60"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              color: 'var(--text-primary)',
+              borderColor: 'var(--border-subtle)',
+            }}
+            title="Importar roteiro em PDF ou Fountain"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            {importing ? 'Importando...' : 'Importar'}
           </button>
 
           <div className="relative">

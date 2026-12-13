@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   Clapperboard,
   Clock,
@@ -14,8 +14,10 @@ import {
   Star,
   Trash2,
   Tv,
+  Upload,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
+import { importScreenplayFile } from '../../utils/screenplayImport'
 import { SyncStatusBadge } from '../common/SyncStatusBadge'
 import { ProjectColorPicker } from '../common/ProjectColorPicker'
 import { ThemeToggle } from '../common/ThemeToggle'
@@ -25,13 +27,49 @@ import { SettingsModal } from './SettingsModal'
 type FilterTab = 'all' | 'cinema' | 'tv' | 'favorites'
 
 export function Dashboard() {
-  const { user, projects, openProject, toggleFavorite, deleteProject, updateProject } = useApp()
+  const {
+    user,
+    projects,
+    openProject,
+    toggleFavorite,
+    deleteProject,
+    updateProject,
+    createProject,
+  } = useApp()
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [filter, setFilter] = useState<FilterTab>('all')
   const [search, setSearch] = useState('')
   const [newProjectOpen, setNewProjectOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [colorMenuProjectId, setColorMenuProjectId] = useState<string | null>(null)
+  const [importingFile, setImportingFile] = useState(false)
+  const importInputRef = useRef<HTMLInputElement | null>(null)
+
+  const handleDashboardImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setImportingFile(true)
+    try {
+      const parsed = await importScreenplayFile(file)
+      const created = createProject({
+        title: parsed.title,
+        synopsis: '',
+        type: 'cinema',
+        initialBlocks: parsed.blocks,
+        author: parsed.author,
+      })
+      openProject(created.id)
+    } catch (err) {
+      window.alert(
+        err instanceof Error
+          ? `Não foi possível importar o roteiro: ${err.message}`
+          : 'Não foi possível importar o roteiro.',
+      )
+    } finally {
+      setImportingFile(false)
+    }
+  }
 
   const recentProjects = useMemo(
     () =>
@@ -299,18 +337,41 @@ export function Dashboard() {
                 Crie um longa-metragem de Cinema ou organize Temporadas e Episódios para uma série de TV.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setNewProjectOpen(true)}
-              className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer"
-              style={{
-                backgroundColor: 'var(--accent-primary)',
-                color: 'var(--accent-primary-fg)',
-              }}
-            >
-              <Plus className="w-4 h-4" />
-              Criar Novo Projeto
-            </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".pdf,.fountain,.txt"
+                onChange={(e) => void handleDashboardImport(e)}
+                className="hidden"
+              />
+              <button
+                type="button"
+                disabled={importingFile}
+                onClick={() => importInputRef.current?.click()}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border text-sm font-medium cursor-pointer disabled:opacity-60"
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderColor: 'var(--border-strong)',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <Upload className="w-4 h-4" />
+                {importingFile ? 'Importando...' : 'Importar PDF / Fountain'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setNewProjectOpen(true)}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--accent-primary)',
+                  color: 'var(--accent-primary-fg)',
+                }}
+              >
+                <Plus className="w-4 h-4" />
+                Criar Novo Projeto
+              </button>
+            </div>
           </section>
 
           {/* Filters & Search */}
