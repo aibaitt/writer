@@ -178,7 +178,7 @@ export function RichTextEditor({ document: doc, onChange }: RichTextEditorProps)
             onChange={(e) =>
               onChange({ ...doc, title: e.target.value, updatedAt: new Date().toISOString() })
             }
-            placeholder="Título do documento"
+            aria-label="Título do documento"
             className="w-full text-2xl font-bold tracking-tight bg-transparent outline-none mb-6"
             style={{ color: 'var(--text-primary)' }}
           />

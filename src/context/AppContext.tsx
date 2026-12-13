@@ -314,7 +314,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             author: user?.name || 'Roteirista',
             updatedAt: now,
             blocks: [
-              { id: createId('blk'), type: 'scene_heading', text: 'INT. LOCAÇÃO - DIA' },
+              { id: createId('blk'), type: 'scene_heading', text: '' },
               { id: createId('blk'), type: 'action', text: '' },
             ],
           },
@@ -519,7 +519,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         id: createId('doc'),
         title,
         category: 'escaleta',
-        contentHtml: `<h1>${title}</h1><p>Comece a estruturar suas ideias aqui...</p>`,
+        contentHtml: `<h1>${title}</h1><p></p>`,
         updatedAt: new Date().toISOString(),
       }
       updateProject(projectId, (p) => ({ ...p, documents: [...p.documents, doc] }))
@@ -533,18 +533,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const wb: WhiteboardDocument = {
         id: createId('wb'),
         title,
-        items: [
-          {
-            id: createId('wbi'),
-            kind: 'sticky',
-            x: 120,
-            y: 120,
-            width: 220,
-            height: 140,
-            text: 'Ideia central ou cena de abertura...',
-            color: '#FEF3C7',
-          },
-        ],
+        items: [],
         connectors: [],
         updatedAt: new Date().toISOString(),
       }

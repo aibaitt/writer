@@ -646,19 +646,6 @@ export function ScreenplayEditor({
                       autoResize(e.target)
                     }}
                     onKeyDown={(e) => handleKeyDown(e, block)}
-                    placeholder={
-                      block.type === 'scene_heading'
-                        ? 'INT. LOCAÇÃO - DIA'
-                        : block.type === 'character'
-                          ? 'NOME DO PERSONAGEM'
-                          : block.type === 'parenthetical'
-                            ? '(sussurrando)'
-                            : block.type === 'dialogue'
-                              ? 'Diálogo do personagem...'
-                              : block.type === 'transition'
-                                ? 'CORTA PARA:'
-                                : 'Descreva a ação em cena...'
-                    }
                     className={getBlockInputClass(block)}
                   />
 

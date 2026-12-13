@@ -144,7 +144,6 @@ export function LoginScreen() {
                 type="text"
                 value={clientIdInput}
                 onChange={(e) => setClientIdInput(e.target.value)}
-                placeholder="000000000-xxxx.apps.googleusercontent.com"
                 className="w-full px-2.5 py-1.5 rounded-lg border text-xs"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
@@ -185,7 +184,6 @@ export function LoginScreen() {
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Seu nome"
                   className="w-full pl-9 pr-3 py-2 rounded-lg border text-sm"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
@@ -210,7 +208,6 @@ export function LoginScreen() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="voce@estudio.com"
                   className="w-full pl-9 pr-3 py-2 rounded-lg border text-sm"
                   style={{
                     backgroundColor: 'var(--bg-surface)',
@@ -235,7 +232,6 @@ export function LoginScreen() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
                   className="w-full pl-9 pr-3 py-2 rounded-lg border text-sm"
                   style={{
                     backgroundColor: 'var(--bg-surface)',

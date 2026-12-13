@@ -256,7 +256,6 @@ export function MindMapEditor({ mindMap, onChange }: MindMapEditorProps) {
                 rows={4}
                 value={selectedNode.data.notes || ''}
                 onChange={(e) => updateSelected({ notes: e.target.value })}
-                placeholder="Detalhes da subtrama ou tema..."
                 className="w-full px-2.5 py-1.5 rounded-lg border text-xs resize-none"
                 style={{
                   backgroundColor: 'var(--bg-canvas)',

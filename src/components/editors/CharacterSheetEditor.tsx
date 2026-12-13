@@ -105,7 +105,6 @@ export function CharacterSheetEditor({ character, onChange }: CharacterSheetEdit
                 type="text"
                 value={character.name}
                 onChange={(e) => update({ name: e.target.value })}
-                placeholder="Nome completo"
                 className="w-full text-xl font-semibold bg-transparent border-b pb-1 outline-none"
                 style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
               />
@@ -119,7 +118,6 @@ export function CharacterSheetEditor({ character, onChange }: CharacterSheetEdit
                 type="text"
                 value={character.role}
                 onChange={(e) => update({ role: e.target.value })}
-                placeholder="Ex.: Protagonista, Antagonista, Mentor..."
                 className="w-full px-3 py-2 rounded-lg border text-sm"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
@@ -137,7 +135,6 @@ export function CharacterSheetEditor({ character, onChange }: CharacterSheetEdit
                 type="text"
                 value={character.age}
                 onChange={(e) => update({ age: e.target.value })}
-                placeholder="Ex.: 34 anos"
                 className="w-full px-3 py-2 rounded-lg border text-sm"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
@@ -152,26 +149,10 @@ export function CharacterSheetEditor({ character, onChange }: CharacterSheetEdit
         {/* Core Psychological & Dramatic Fields */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[
-            {
-              key: 'psychologicalProfile' as const,
-              label: 'Perfil Psicológico',
-              placeholder: 'Traços de personalidade, temperamento, hábitos, medos...',
-            },
-            {
-              key: 'dramaticArc' as const,
-              label: 'Arco Dramático',
-              placeholder: 'Como o personagem começa a história e como se transforma até o final...',
-            },
-            {
-              key: 'motivations' as const,
-              label: 'Motivações',
-              placeholder: 'O que este personagem deseja alcançar conscientemente e inconscientemente?',
-            },
-            {
-              key: 'conflicts' as const,
-              label: 'Conflitos',
-              placeholder: 'Obstáculos internos e externos que impedem o personagem de atingir seu objetivo...',
-            },
+            { key: 'psychologicalProfile' as const, label: 'Perfil Psicológico' },
+            { key: 'dramaticArc' as const, label: 'Arco Dramático' },
+            { key: 'motivations' as const, label: 'Motivações' },
+            { key: 'conflicts' as const, label: 'Conflitos' },
           ].map((field) => (
             <div
               key={field.key}
@@ -186,7 +167,6 @@ export function CharacterSheetEditor({ character, onChange }: CharacterSheetEdit
                 rows={4}
                 value={character[field.key]}
                 onChange={(e) => update({ [field.key]: e.target.value })}
-                placeholder={field.placeholder}
                 className="w-full px-3 py-2 rounded-lg border text-sm resize-y leading-relaxed"
                 style={{
                   backgroundColor: 'var(--bg-canvas)',
@@ -236,7 +216,7 @@ export function CharacterSheetEditor({ character, onChange }: CharacterSheetEdit
                     type="text"
                     value={cf.label}
                     onChange={(e) => updateCustomField(cf.id, { label: e.target.value })}
-                    placeholder="Nome do campo"
+                    aria-label="Nome do campo"
                     className="w-1/3 px-3 py-2 rounded-lg border text-xs font-medium"
                     style={{
                       backgroundColor: 'var(--bg-canvas)',
@@ -248,7 +228,7 @@ export function CharacterSheetEditor({ character, onChange }: CharacterSheetEdit
                     type="text"
                     value={cf.value}
                     onChange={(e) => updateCustomField(cf.id, { value: e.target.value })}
-                    placeholder="Valor"
+                    aria-label="Valor do campo"
                     className="flex-1 px-3 py-2 rounded-lg border text-xs"
                     style={{
                       backgroundColor: 'var(--bg-canvas)',

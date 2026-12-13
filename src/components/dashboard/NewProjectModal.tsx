@@ -114,7 +114,6 @@ export function NewProjectModal({ open, onClose }: NewProjectModalProps) {
               autoFocus
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={type === 'cinema' ? 'Ex.: O Último Trem para Santos' : 'Ex.: Frequência Zero'}
               className="w-full px-3 py-2 rounded-lg border text-sm"
               style={{
                 backgroundColor: 'var(--bg-surface)',
@@ -132,7 +131,6 @@ export function NewProjectModal({ open, onClose }: NewProjectModalProps) {
               rows={3}
               value={synopsis}
               onChange={(e) => setSynopsis(e.target.value)}
-              placeholder="Uma breve premissa ou logline do projeto..."
               className="w-full px-3 py-2 rounded-lg border text-sm resize-none"
               style={{
                 backgroundColor: 'var(--bg-surface)',

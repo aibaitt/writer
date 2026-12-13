@@ -206,7 +206,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 type="text"
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
-                placeholder="000000000-xxxx.apps.googleusercontent.com"
                 className="w-full px-3 py-2 rounded-lg border text-xs"
                 style={{
                   backgroundColor: 'var(--bg-surface)',
