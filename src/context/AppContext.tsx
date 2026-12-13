@@ -42,11 +42,13 @@ interface AppContextValue {
   selection: ActiveWorkspaceSelection | null
   syncStatus: SyncStatus
   syncMessage: string
+  driveTokenActive: boolean
   settings: AppSettings
   focusMode: boolean
   setFocusMode: (val: boolean) => void
   loginWithEmail: (email: string, name?: string) => void
   loginWithGoogle: (overrideClientId?: string) => Promise<{ ok: boolean; error?: string }>
+  reconnectGoogleDrive: () => Promise<{ ok: boolean; error?: string }>
   disconnectGoogleDrive: () => void
   logout: () => void
   updateSettings: (partial: Partial<AppSettings>) => void
@@ -86,6 +88,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<AppSettings>(() => loadStoredSettings())
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null)
   const [selection, setSelection] = useState<ActiveWorkspaceSelection | null>(null)
+  const [driveTokenActive, setDriveTokenActive] = useState<boolean>(() => hasActiveDriveToken())
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(() =>
     hasActiveDriveToken() ? 'saved_drive' : 'saved_local',
   )
@@ -93,6 +96,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [focusMode, setFocusMode] = useState<boolean>(false)
 
   const syncTimersRef = useRef<Record<string, number>>({})
+  const projectsRef = useRef<Project[]>(projects)
+  projectsRef.current = projects
 
   // Apply theme
   useEffect(() => {
@@ -116,7 +121,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const scheduleDriveSync = useCallback(
     (project: Project) => {
-      if (!user?.driveConnected || !hasActiveDriveToken() || !settings.autoSyncDrive) {
+      const tokenOk = hasActiveDriveToken()
+      setDriveTokenActive(tokenOk)
+      if (!user?.driveConnected || !tokenOk || !settings.autoSyncDrive) {
         setSyncStatus('saved_local')
         return
       }
@@ -135,6 +142,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setSyncStatus('saved_drive')
           setSyncMessage('')
         } catch (err) {
+          const stillHasToken = hasActiveDriveToken()
+          setDriveTokenActive(stillHasToken)
           setSyncStatus('error')
           setSyncMessage(err instanceof Error ? err.message : 'Erro ao salvar no Drive')
         }
@@ -162,6 +171,65 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSyncStatus('saved_local')
   }, [])
 
+  const performTwoWayDriveSync = useCallback(async () => {
+    if (!hasActiveDriveToken()) {
+      setDriveTokenActive(false)
+      setSyncStatus('saved_local')
+      return
+    }
+
+    setSyncStatus('syncing')
+    const SEED_IDS = new Set(['proj_cinema_ultimo_trem', 'proj_tv_frequencia_zero'])
+
+    // 1. Download all projects from Google Drive
+    const driveProjects = await loadProjectsFromDrive()
+    const driveById = new Map<string, Project>()
+    for (const dp of driveProjects) {
+      driveById.set(dp.id, dp)
+    }
+
+    // 2. Merge local + Drive (newest updatedAt wins)
+    const localProjects = projectsRef.current
+    const mergedById = new Map<string, Project>()
+
+    // If Drive already has user projects, don't force local untouched seed demos into Drive
+    for (const lp of localProjects) {
+      if (driveProjects.length > 0 && SEED_IDS.has(lp.id) && !driveById.has(lp.id)) {
+        continue
+      }
+      mergedById.set(lp.id, lp)
+    }
+
+    for (const dp of driveProjects) {
+      const existing = mergedById.get(dp.id)
+      if (!existing || new Date(dp.updatedAt).getTime() >= new Date(existing.updatedAt).getTime()) {
+        mergedById.set(dp.id, dp)
+      } else {
+        // Keep newer local content, but preserve the remote driveFileId
+        mergedById.set(dp.id, { ...existing, driveFileId: dp.driveFileId })
+      }
+    }
+
+    // 3. Push any local-only or newer local projects UP to Google Drive
+    const mergedList = Array.from(mergedById.values())
+    const finalList = await Promise.all(
+      mergedList.map(async (proj) => {
+        const remote = driveById.get(proj.id)
+        const needsUpload =
+          !remote || new Date(proj.updatedAt).getTime() > new Date(remote.updatedAt).getTime()
+        if (!needsUpload) return proj
+        // Don't auto-upload untouched seed demos on a brand new empty Drive account
+        if (!remote && SEED_IDS.has(proj.id)) return proj
+        const driveFileId = await saveProjectToDrive(proj)
+        return { ...proj, driveFileId }
+      }),
+    )
+
+    setProjects(finalList)
+    setSyncStatus('saved_drive')
+    setSyncMessage('')
+  }, [])
+
   const loginWithGoogle = useCallback(
     async (overrideClientId?: string): Promise<{ ok: boolean; error?: string }> => {
       const clientId = getConfiguredGoogleClientId(overrideClientId || settings.googleClientId)
@@ -177,27 +245,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setSyncStatus('syncing')
         const { user: googleUser } = await signInWithGoogleOAuth(clientId)
         setUser(googleUser)
-
-        // Merge projects from Drive
-        const driveProjects = await loadProjectsFromDrive()
-        if (driveProjects.length > 0) {
-          setProjects((localProjects) => {
-            const byId = new Map<string, Project>()
-            for (const p of localProjects) byId.set(p.id, p)
-            for (const dp of driveProjects) {
-              const existing = byId.get(dp.id)
-              if (!existing || new Date(dp.updatedAt) > new Date(existing.updatedAt)) {
-                byId.set(dp.id, dp)
-              }
-            }
-            return Array.from(byId.values())
-          })
-        }
-
-        setSyncStatus('saved_drive')
-        setSyncMessage('')
+        setDriveTokenActive(true)
+        await performTwoWayDriveSync()
         return { ok: true }
       } catch (err) {
+        setDriveTokenActive(hasActiveDriveToken())
         setSyncStatus('saved_local')
         return {
           ok: false,
@@ -205,17 +257,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [settings.googleClientId],
+    [settings.googleClientId, performTwoWayDriveSync],
   )
+
+  const reconnectGoogleDrive = useCallback(async () => {
+    return loginWithGoogle()
+  }, [loginWithGoogle])
 
   const disconnectGoogleDrive = useCallback(() => {
     clearDriveSession()
+    setDriveTokenActive(false)
     setUser((prev) => (prev ? { ...prev, driveConnected: false } : null))
     setSyncStatus('saved_local')
   }, [])
 
   const logout = useCallback(() => {
     clearDriveSession()
+    setDriveTokenActive(false)
     setUser(null)
     setActiveProjectId(null)
     setSelection(null)
@@ -228,25 +286,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const syncAllToDrive = useCallback(async () => {
     if (!hasActiveDriveToken()) {
+      setDriveTokenActive(false)
       setSyncStatus('saved_local')
       return
     }
-    setSyncStatus('syncing')
     try {
-      const updated = await Promise.all(
-        projects.map(async (p) => {
-          const driveFileId = await saveProjectToDrive(p)
-          return { ...p, driveFileId }
-        }),
-      )
-      setProjects(updated)
-      setSyncStatus('saved_drive')
-      setSyncMessage('')
+      await performTwoWayDriveSync()
     } catch (err) {
+      setDriveTokenActive(hasActiveDriveToken())
       setSyncStatus('error')
       setSyncMessage(err instanceof Error ? err.message : 'Falha na sincronização.')
     }
-  }, [projects])
+  }, [performTwoWayDriveSync])
 
   const getDefaultSelection = useCallback((project: Project): ActiveWorkspaceSelection | null => {
     if (project.type === 'cinema' && project.screenplay) {
@@ -639,11 +690,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         selection,
         syncStatus,
         syncMessage,
+        driveTokenActive,
         settings,
         focusMode,
         setFocusMode,
         loginWithEmail,
         loginWithGoogle,
+        reconnectGoogleDrive,
         disconnectGoogleDrive,
         logout,
         updateSettings,

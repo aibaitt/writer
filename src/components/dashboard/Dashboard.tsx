@@ -30,6 +30,8 @@ export function Dashboard() {
   const {
     user,
     projects,
+    driveTokenActive,
+    reconnectGoogleDrive,
     openProject,
     toggleFavorite,
     deleteProject,
@@ -179,25 +181,42 @@ export function Dashboard() {
               </div>
             </div>
 
-            <div
-              className="mt-3 px-2.5 py-1.5 rounded-lg flex items-center gap-2 text-xs"
-              style={{
-                backgroundColor: user?.driveConnected ? 'var(--status-success-bg)' : 'var(--bg-subtle)',
-                color: user?.driveConnected ? 'var(--status-success)' : 'var(--text-secondary)',
-              }}
-            >
-              {user?.driveConnected ? (
-                <>
-                  <Cloud className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Google Drive conectado</span>
-                </>
-              ) : (
-                <>
-                  <HardDrive className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">Armazenamento local</span>
-                </>
-              )}
-            </div>
+            {user?.driveConnected && driveTokenActive ? (
+              <div
+                className="mt-3 px-2.5 py-1.5 rounded-lg flex items-center gap-2 text-xs"
+                style={{
+                  backgroundColor: 'var(--status-success-bg)',
+                  color: 'var(--status-success)',
+                }}
+              >
+                <Cloud className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Google Drive conectado</span>
+              </div>
+            ) : user?.provider === 'google' ? (
+              <button
+                type="button"
+                onClick={() => void reconnectGoogleDrive()}
+                className="mt-3 w-full px-2.5 py-1.5 rounded-lg flex items-center gap-2 text-xs font-medium cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--status-warning-bg)',
+                  color: 'var(--status-warning)',
+                }}
+              >
+                <Cloud className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Reconectar Google Drive</span>
+              </button>
+            ) : (
+              <div
+                className="mt-3 px-2.5 py-1.5 rounded-lg flex items-center gap-2 text-xs"
+                style={{
+                  backgroundColor: 'var(--bg-subtle)',
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <HardDrive className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Armazenamento local</span>
+              </div>
+            )}
           </div>
 
           {/* Navigation Lists */}
