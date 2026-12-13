@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { SyncStatusBadge } from '../common/SyncStatusBadge'
+import { ThemeToggle } from '../common/ThemeToggle'
 import { NewProjectModal } from './NewProjectModal'
 import { SettingsModal } from './SettingsModal'
 
@@ -258,6 +259,7 @@ export function Dashboard() {
 
           <div className="flex items-center gap-3">
             <SyncStatusBadge />
+            <ThemeToggle />
             <button
               type="button"
               onClick={() => setNewProjectOpen(true)}

@@ -19,6 +19,7 @@ import {
 import { useApp } from '../../context/AppContext'
 import type { EpisodeStatus, ScreenplayDocument } from '../../types'
 import { SyncStatusBadge } from '../common/SyncStatusBadge'
+import { ThemeToggle } from '../common/ThemeToggle'
 import { CharacterSheetEditor } from '../editors/CharacterSheetEditor'
 import { FamilyTreeEditor } from '../editors/FamilyTreeEditor'
 import { MindMapEditor } from '../editors/MindMapEditor'
@@ -245,6 +246,7 @@ export function ProjectWorkspace() {
               </div>
             )}
             <SyncStatusBadge />
+            <ThemeToggle />
           </div>
         </header>
       )}

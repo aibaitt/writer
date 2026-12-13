@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Clapperboard, HardDrive, Lock, Mail, Settings2, User } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { getConfiguredGoogleClientId } from '../../services/googleDrive'
+import { ThemeToggle } from '../common/ThemeToggle'
 
 export function LoginScreen() {
   const { loginWithEmail, loginWithGoogle, settings, updateSettings } = useApp()
@@ -48,9 +49,12 @@ export function LoginScreen() {
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4 py-10"
+      className="min-h-screen flex items-center justify-center px-4 py-10 relative"
       style={{ backgroundColor: 'var(--bg-canvas)', color: 'var(--text-primary)' }}
     >
+      <div className="fixed top-4 right-4 z-10">
+        <ThemeToggle showLabel />
+      </div>
       <div className="w-full max-w-md">
         {/* Brand */}
         <div className="flex flex-col items-center text-center mb-8">

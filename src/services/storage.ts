@@ -44,10 +44,16 @@ export function saveStoredUser(user: UserProfile | null): void {
 export function loadStoredSettings(): AppSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS)
-    return raw ? { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<AppSettings>) } : DEFAULT_SETTINGS
+    if (raw) {
+      return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<AppSettings>) }
+    }
   } catch {
-    return DEFAULT_SETTINGS
+    // fallback below
   }
+  const prefersDark =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  return { ...DEFAULT_SETTINGS, theme: prefersDark ? 'dark' : 'light' }
 }
 
 export function saveStoredSettings(settings: AppSettings): void {
