@@ -54,7 +54,7 @@ interface AppContextValue {
   openProject: (projectId: string) => void
   closeProject: () => void
   setSelection: (sel: ActiveWorkspaceSelection | null) => void
-  createProject: (input: { title: string; synopsis: string; type: ProjectType }) => Project
+  createProject: (input: { title: string; synopsis: string; type: ProjectType; color?: string }) => Project
   updateProject: (projectId: string, updater: (prev: Project) => Project) => void
   deleteProject: (projectId: string) => void
   toggleFavorite: (projectId: string) => void
@@ -293,7 +293,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   )
 
   const createProject = useCallback(
-    (input: { title: string; synopsis: string; type: ProjectType }): Project => {
+    (input: { title: string; synopsis: string; type: ProjectType; color?: string }): Project => {
       const now = new Date().toISOString()
       const projectId = createId('proj')
 
@@ -305,6 +305,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           title: input.title.trim() || 'Novo Projeto de Cinema',
           synopsis: input.synopsis.trim(),
           type: 'cinema',
+          color: input.color,
           isFavorite: false,
           createdAt: now,
           updatedAt: now,
@@ -332,6 +333,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           title: input.title.trim() || 'Nova Série de TV',
           synopsis: input.synopsis.trim(),
           type: 'tv',
+          color: input.color,
           isFavorite: false,
           createdAt: now,
           updatedAt: now,

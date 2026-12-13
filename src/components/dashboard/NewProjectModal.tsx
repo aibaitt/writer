@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Film, Tv, X } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import type { ProjectType } from '../../types'
+import { ProjectColorPicker } from '../common/ProjectColorPicker'
 
 interface NewProjectModalProps {
   open: boolean
@@ -13,16 +14,18 @@ export function NewProjectModal({ open, onClose }: NewProjectModalProps) {
   const [title, setTitle] = useState('')
   const [synopsis, setSynopsis] = useState('')
   const [type, setType] = useState<ProjectType>('cinema')
+  const [color, setColor] = useState<string | undefined>(undefined)
 
   if (!open) return null
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!title.trim()) return
-    const created = createProject({ title, synopsis, type })
+    const created = createProject({ title, synopsis, type, color })
     setTitle('')
     setSynopsis('')
     setType('cinema')
+    setColor(undefined)
     onClose()
     openProject(created.id)
   }
@@ -138,6 +141,13 @@ export function NewProjectModal({ open, onClose }: NewProjectModalProps) {
                 color: 'var(--text-primary)',
               }}
             />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+              Cor do projeto (opcional)
+            </label>
+            <ProjectColorPicker value={color} onChange={setColor} />
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-2">

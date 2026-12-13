@@ -171,6 +171,7 @@ export interface Project {
   title: string
   synopsis: string
   type: ProjectType
+  color?: string
   isFavorite: boolean
   createdAt: string
   updatedAt: string

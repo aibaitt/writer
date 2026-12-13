@@ -8,6 +8,7 @@ import {
   GitFork,
   LayoutGrid,
   Network,
+  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -19,6 +20,7 @@ import {
 import { useApp } from '../../context/AppContext'
 import type { EpisodeStatus, ScreenplayDocument } from '../../types'
 import { SyncStatusBadge } from '../common/SyncStatusBadge'
+import { ProjectColorPicker } from '../common/ProjectColorPicker'
 import { ThemeToggle } from '../common/ThemeToggle'
 import { CharacterSheetEditor } from '../editors/CharacterSheetEditor'
 import { FamilyTreeEditor } from '../editors/FamilyTreeEditor'
@@ -54,6 +56,7 @@ export function ProjectWorkspace() {
 
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [collapsedSeasons, setCollapsedSeasons] = useState<Record<string, boolean>>({})
+  const [colorPickerOpen, setColorPickerOpen] = useState(false)
 
   if (!activeProject) return null
 
@@ -188,23 +191,63 @@ export function ProjectWorkspace() {
               )}
             </button>
 
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0 relative">
               {activeProject.type === 'cinema' ? (
-                <Film className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                <Film
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: activeProject.color || 'var(--text-muted)' }}
+                />
               ) : (
-                <Tv className="w-4 h-4 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                <Tv
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: activeProject.color || 'var(--text-muted)' }}
+                />
               )}
               <span className="text-sm font-semibold truncate">{activeProject.title}</span>
               <span
                 className="text-[11px] px-2 py-0.5 rounded-md border hidden sm:inline-block"
                 style={{
-                  backgroundColor: 'var(--bg-subtle)',
-                  borderColor: 'var(--border-subtle)',
-                  color: 'var(--text-muted)',
+                  backgroundColor: activeProject.color
+                    ? `${activeProject.color}14`
+                    : 'var(--bg-subtle)',
+                  borderColor: activeProject.color
+                    ? `${activeProject.color}38`
+                    : 'var(--border-subtle)',
+                  color: activeProject.color || 'var(--text-muted)',
                 }}
               >
                 {activeProject.type === 'cinema' ? 'Cinema' : 'TV'}
               </span>
+              <button
+                type="button"
+                onClick={() => setColorPickerOpen((v) => !v)}
+                className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
+                style={{ color: activeProject.color || 'var(--text-muted)' }}
+                title="Alterar cor do projeto"
+                aria-label="Alterar cor do projeto"
+              >
+                <Palette className="w-3.5 h-3.5" />
+              </button>
+              {colorPickerOpen && (
+                <div
+                  className="absolute left-0 top-full mt-2 z-30 w-64 rounded-xl border p-3"
+                  style={{
+                    backgroundColor: 'var(--bg-surface)',
+                    borderColor: 'var(--border-subtle)',
+                    boxShadow: 'var(--paper-shadow)',
+                  }}
+                >
+                  <p className="text-xs font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                    Cor do projeto
+                  </p>
+                  <ProjectColorPicker
+                    value={activeProject.color}
+                    onChange={(nextColor) => {
+                      updateProject(activeProject.id, (p) => ({ ...p, color: nextColor }))
+                    }}
+                  />
+                </div>
+              )}
             </div>
           </div>
 

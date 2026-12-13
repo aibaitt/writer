@@ -5,6 +5,7 @@ import {
   Cloud,
   Film,
   HardDrive,
+  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { SyncStatusBadge } from '../common/SyncStatusBadge'
+import { ProjectColorPicker } from '../common/ProjectColorPicker'
 import { ThemeToggle } from '../common/ThemeToggle'
 import { NewProjectModal } from './NewProjectModal'
 import { SettingsModal } from './SettingsModal'
@@ -23,12 +25,13 @@ import { SettingsModal } from './SettingsModal'
 type FilterTab = 'all' | 'cinema' | 'tv' | 'favorites'
 
 export function Dashboard() {
-  const { user, projects, openProject, toggleFavorite, deleteProject } = useApp()
+  const { user, projects, openProject, toggleFavorite, deleteProject, updateProject } = useApp()
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [filter, setFilter] = useState<FilterTab>('all')
   const [search, setSearch] = useState('')
   const [newProjectOpen, setNewProjectOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [colorMenuProjectId, setColorMenuProjectId] = useState<string | null>(null)
 
   const recentProjects = useMemo(
     () =>
@@ -177,9 +180,15 @@ export function Dashboard() {
                     style={{ color: 'var(--text-primary)' }}
                   >
                     {proj.type === 'cinema' ? (
-                      <Film className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                      <Film
+                        className="w-3.5 h-3.5 shrink-0"
+                        style={{ color: proj.color || 'var(--text-muted)' }}
+                      />
                     ) : (
-                      <Tv className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--text-muted)' }} />
+                      <Tv
+                        className="w-3.5 h-3.5 shrink-0"
+                        style={{ color: proj.color || 'var(--text-muted)' }}
+                      />
                     )}
                     <span className="truncate">{proj.title}</span>
                   </button>
@@ -379,20 +388,27 @@ export function Dashboard() {
                   <article
                     key={project.id}
                     onClick={() => openProject(project.id)}
-                    className="group rounded-xl border p-5 flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-md"
+                    className="group relative rounded-xl border flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-md"
                     style={{
                       backgroundColor: 'var(--bg-surface)',
                       borderColor: 'var(--border-subtle)',
                     }}
                   >
+                    {project.color && (
+                      <div
+                        className="h-1.5 w-full rounded-t-[11px]"
+                        style={{ backgroundColor: project.color }}
+                      />
+                    )}
+                    <div className="p-5 flex-1 flex flex-col justify-between">
                     <div>
                       <div className="flex items-start justify-between gap-2 mb-3">
                         <span
                           className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium border"
                           style={{
-                            backgroundColor: 'var(--bg-subtle)',
-                            borderColor: 'var(--border-subtle)',
-                            color: 'var(--text-secondary)',
+                            backgroundColor: project.color ? `${project.color}14` : 'var(--bg-subtle)',
+                            borderColor: project.color ? `${project.color}38` : 'var(--border-subtle)',
+                            color: project.color || 'var(--text-secondary)',
                           }}
                         >
                           {project.type === 'cinema' ? (
@@ -406,7 +422,43 @@ export function Dashboard() {
                           )}
                         </span>
 
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 relative">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setColorMenuProjectId((prev) => (prev === project.id ? null : project.id))
+                            }}
+                            className="p-1.5 rounded-lg hover:bg-black/5 cursor-pointer"
+                            style={{ color: project.color || 'var(--text-muted)' }}
+                            title="Cor do projeto"
+                            aria-label="Escolher cor do projeto"
+                          >
+                            <Palette className="w-4 h-4" />
+                          </button>
+
+                          {colorMenuProjectId === project.id && (
+                            <div
+                              onClick={(e) => e.stopPropagation()}
+                              className="absolute right-0 top-full mt-1.5 z-30 w-64 rounded-xl border p-3"
+                              style={{
+                                backgroundColor: 'var(--bg-surface)',
+                                borderColor: 'var(--border-subtle)',
+                                boxShadow: 'var(--paper-shadow)',
+                              }}
+                            >
+                              <p className="text-xs font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                                Cor do projeto
+                              </p>
+                              <ProjectColorPicker
+                                value={project.color}
+                                onChange={(nextColor) => {
+                                  updateProject(project.id, (p) => ({ ...p, color: nextColor }))
+                                }}
+                              />
+                            </div>
+                          )}
+
                           <button
                             type="button"
                             onClick={(e) => {
@@ -459,6 +511,7 @@ export function Dashboard() {
                           : `${project.characters.length} personagens`}
                       </span>
                       <span>Editado em {formatDate(project.updatedAt)}</span>
+                    </div>
                     </div>
                   </article>
                 )
